@@ -1,85 +1,62 @@
-# Cuadre IQ
+<p align="center">
+  <img src="docs/screenshots/banner.png" alt="Cuadre IQ" width="100%" />
+</p>
 
-Extractor, validador y reconciliador local de facturas y comprobantes.
+<p align="center">
+  extractor, validador y reconciliador de facturas<br/>
+  <sub>local · python cuadra la plata · el operador confirma</sub>
+</p>
 
-Proyecto 4: el departamento financiero recibe PDFs y fotos con diseños heterogéneos. Cuadre IQ extrae los campos, corre reglas de negocio en Python y deja al operador revisar anomalías antes de aprobar.
+<br/>
 
-La plata la cuadra `validate.py`, no el modelo.
+<p align="center">
+  <img src="docs/screenshots/02-revision.png" alt="Revisión: papel al centro, inspector a la derecha" width="100%" />
+</p>
 
-## Capturas
+<p align="center"><sub>cola · papel · inspector. amarillo = baja confianza. rojo = no cuadra.</sub></p>
 
-Cola vacía. Arrastrás un PDF o una foto, o los dejás en `inbox/`.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/01-cola-vacia.png" alt="Cola vacía" />
+      <sub>inbox o el botón. pdf y foto.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/03-asistente.png" alt="Asistente local" />
+      <sub>asistente local. sprint 2: n8n.</sub>
+    </td>
+  </tr>
+</table>
 
-![Cola vacía](docs/screenshots/01-cola-vacia.png)
+---
 
-Revisión: papel al centro, campos extraídos a la derecha, validaciones en rojo cuando no cuadra.
+pdf digital → pymupdf (0 tokens) · foto / scan → rapidocr · reglas → `validate.py` · humano confirma.
 
-![Revisión de factura](docs/screenshots/02-revision.png)
+el watcher en `inbox/` mete lo que caiga. sqlite guarda el original. gemini queda apagado (`GEMINI_ENABLED=false`).
 
-Asistente local (Ollama). Explica la cola y, en el próximo sprint, dispara el correo por n8n.
+aprobar no recalcula. tecla `R` / `⇧R`.
 
-![Asistente](docs/screenshots/03-asistente.png)
+### próximo sprint — n8n
 
-## Qué cubre este MVP
+el asistente no extrae. es el gancho del sprint 2: *manda esta factura a …* → el backend arma `{to, subject, path, document_id}` → n8n adjunta el original (gmail / smtp).
 
-| Capa del brief | Implementación |
-|---|---|
-| Extracción PDF / imagen | PDF digital → PyMuPDF (`0` tokens). Foto o scan → RapidOCR (ONNX, CPU). |
-| Revisión humana | Cola + papel + inspector. Amarillo = baja confianza. Rojo = la fórmula no cierra. |
-| Reglas | `subtotal`, IVA 19 %, total, dígito de NIT, fechas. Aprobar no recalcula. |
-| Folder watcher | `backend/app/core/watchdog.py` observa `inbox/` cada 5 s. |
-| Persistencia | SQLite en `data/app.db`. El original se guarda en `data/originals/`. |
+hoy el webhook está vacío: dry-run. imap de entrada y push a erp van en el mismo sprint.
 
-Gemini queda como hueco opcional (`GEMINI_ENABLED=false`). El producto corre offline.
-
-## Próximo sprint — n8n (por eso existe el asistente)
-
-El asistente no extrae facturas. Es el gancho del **sprint 2**:
-
-1. El operador pide *manda esta factura a contabilidad@…*
-2. El backend arma el payload (`to`, `subject`, `path` del PDF original, `document_id`)
-3. Un webhook de **n8n** adjunta el original y lo envía (Gmail / SMTP)
-
-Hoy `N8N_WEBHOOK_URL` está vacío y el envío queda en dry-run: el flujo de conversación ya está, falta el workflow. No entra correo IMAP ni hay push a un ERP; eso también va en ese sprint (n8n → Sheets / sistema contable).
-
-## Stack
-
-- UI: Vite 6 + React 19 + TypeScript, `:5173`
-- API: FastAPI, `:4005`
-- Chat / RAG: Ollama `qwen3.5:0.8b` + `nomic-embed-text`
-- OCR: RapidOCR
-- PDF: PyMuPDF / pymupdf4llm
-
-## Correr
-
-Hace falta [Ollama](https://ollama.com) con:
+### correr
 
 ```bash
 ollama pull qwen3.5:0.8b
 ollama pull nomic-embed-text
+
+cd backend && python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && cp .env.example .env
+
+cd ../frontend && npm install
+cd .. && npm install && npm run dev
 ```
 
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
+http://127.0.0.1:5173 · api `:4005` · muestra `samples/norte.pdf`
 
-cd ../frontend
-npm install
+vite 6 · react 19 · fastapi · ollama `qwen3.5:0.8b` · rapidocr · pymupdf
 
-cd ..
-npm install
-npm run dev
-```
-
-Eso levanta Ollama (si no está), API y UI. Abrí http://127.0.0.1:5173
-
-PDF de prueba: `samples/norte.pdf`.
-
-## API
-
-Base: `http://127.0.0.1:4005/api`
-
-`health`, `engine`, `documents`, `jobs`, `queue`, `usage`, `chat`, `chat/email`, `rag/reindex`. Detalle en [`docs/API.md`](docs/API.md).
+[`docs/API.md`](docs/API.md)
